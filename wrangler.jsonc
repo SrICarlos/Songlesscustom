@@ -1,5 +1,5 @@
 {
-  "name": "songless",
+  "name": "songlesscustom",
   "main": "./worker.js",
   "compatibility_date": "2026-11-25",
   "assets": {
