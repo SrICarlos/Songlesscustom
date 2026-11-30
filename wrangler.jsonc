@@ -14,6 +14,7 @@
     }
   ],
   "vars": {
-    "ADMIN_SPOTIFY_ID": "6mvwt60v6a8qohcwx4zy1eh03"
+    "ADMIN_SPOTIFY_ID": "6mvwt60v6a8qohcwx4zy1eh03",
+    "SPOTIFY_CLIENT_ID": "93ab9700faa841aa8d2c1f1db1c5c3a7"
   }
 }

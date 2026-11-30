@@ -1,4 +1,4 @@
-
+import { handleSearchRequest } from "./endpoint.js";
 
 const SONGS_KEY = "songs";
 const SPOTIFY_API = "https://api.spotify.com/v1";
@@ -267,7 +267,7 @@ async function saveSongs(request, env) {
 // -----------------------------------------------------
 
 export default {
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
         const url = new URL(request.url);
         const { pathname } = url;
         const method = request.method;
@@ -276,6 +276,11 @@ export default {
             // Canciones guardadas (pública, solo lectura)
             if (method === "GET" && pathname === "/api/songs") {
                 return json(await readSongs(env));
+            }
+
+            // Búsqueda pública de canciones (sin login del jugador)
+            if (pathname === "/api/search") {
+                return await handleSearchRequest(request, env, ctx);
             }
 
             // Rutas de administración: exigen ser el dueño
