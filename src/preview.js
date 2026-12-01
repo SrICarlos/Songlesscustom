@@ -1,11 +1,10 @@
-
-
 const CACHE_KEY = "songless_previews";
 const STOREFRONTS = ["ES", "US", "GB", "MX"];
 const SEARCH_TIMEOUT_MS = 8000;
 const RETRY_DELAY_MS = 800;
 const RESULT_LIMIT = 25;
 const NOT_FOUND_TTL_MS = 5 * 60 * 1000;   // no insistir en la misma sesión
+const FALLBACK_ENDPOINT = "/api/preview";  // Worker → Deezer
 
 // Evita búsquedas duplicadas de la misma canción a la vez.
 const pending = new Map();
@@ -64,6 +63,35 @@ function saveToCache(spotifyId, url) {
         localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
     } catch (error) {
         // Sin almacenamiento: simplemente no se guarda en caché.
+    }
+}
+
+// Segunda fuente: el Worker busca en Deezer. Devuelve la URL o null.
+// Estas URLs caducan, así que no se guardan en localStorage.
+async function fetchFallbackPreview(title, artist) {
+    const url = new URL(FALLBACK_ENDPOINT, window.location.origin);
+
+    url.searchParams.set("title", title);
+    url.searchParams.set("artist", artist);
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
+
+    try {
+        const response = await fetch(url, { signal: controller.signal });
+
+        if (response.status === 404) return { url: null, failed: false };
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const data = await response.json();
+
+        return { url: data.previewUrl || null, failed: false };
+    } catch (error) {
+        console.warn("Preview: la fuente de respaldo falló:", error.message);
+
+        return { url: null, failed: true };
+    } finally {
+        clearTimeout(timer);
     }
 }
 
@@ -131,6 +159,10 @@ function artistMatches(found, wanted) {
     return words(wanted).some((w) => w.length > 2 && aWords.has(w));
 }
 
+// Busca el mejor resultado con previewUrl. Niveles, de más a menos estricto:
+//   1. título igual (sin paréntesis ni "- Remastered") y artista coincide
+//   2. el título de uno empieza por el del otro y el artista coincide
+// Nunca se acepta otro artista: preferible sin audio que una versión ajena.
 function findMatch(results, title, artist) {
     const wantedTitle = baseTitle(title);
     const candidates = results.filter((item) => item.previewUrl && item.trackName);
@@ -197,9 +229,14 @@ async function lookup(spotifyId, title, artist) {
         if (country === STOREFRONTS[1] && failedRequests === 0) break;
     }
 
-    // Solo se recuerda como "no encontrada" si iTunes respondió de verdad;
-    // si falló por límite de peticiones, se podrá reintentar enseguida.
-    if (failedRequests < totalRequests) {
+    // iTunes no la tiene (o falló): se prueba con Deezer a través del Worker.
+    const fallback = await fetchFallbackPreview(title, firstArtist);
+
+    if (fallback.url) return fallback.url;
+
+    // Solo se recuerda como "no encontrada" si las fuentes respondieron de
+    // verdad; si fallaron por límite o por red, se podrá reintentar enseguida.
+    if (failedRequests < totalRequests && !fallback.failed) {
         notFound.set(spotifyId, Date.now());
     }
 

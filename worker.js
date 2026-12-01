@@ -1,4 +1,5 @@
 import { handleSearchRequest } from "./endpoint.js";
+import { handlePreviewRequest } from "./preview-endpoint.js";
 
 const SONGS_KEY = "songs";
 const SPOTIFY_API = "https://api.spotify.com/v1";
@@ -287,10 +288,13 @@ export default {
             if (pathname.startsWith("/api/admin/")) {
                 const token = getSpotifyToken(request);
                 await assertOwner(token, env);
-
+            if (pathname === "/api/preview") {
+                return await handlePreviewRequest(request, env, ctx);
+            }
                 if (method === "GET" && pathname === "/api/admin/search-artists") {
                     return await searchArtists(url, token);
                 }
+               
 
                 let match = pathname.match(/^\/api\/admin\/artists\/([^/]+)\/albums$/);
                 if (method === "GET" && match) {
