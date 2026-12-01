@@ -284,17 +284,19 @@ export default {
                 return await handleSearchRequest(request, env, ctx);
             }
 
+            // Segunda fuente de audio (Deezer) cuando iTunes no tiene la canción
+            if (pathname === "/api/preview") {
+                return await handlePreviewRequest(request, env, ctx);
+            }
+
             // Rutas de administración: exigen ser el dueño
             if (pathname.startsWith("/api/admin/")) {
                 const token = getSpotifyToken(request);
                 await assertOwner(token, env);
-            if (pathname === "/api/preview") {
-                return await handlePreviewRequest(request, env, ctx);
-            }
+
                 if (method === "GET" && pathname === "/api/admin/search-artists") {
                     return await searchArtists(url, token);
                 }
-               
 
                 let match = pathname.match(/^\/api\/admin\/artists\/([^/]+)\/albums$/);
                 if (method === "GET" && match) {
