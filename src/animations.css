@@ -1,0 +1,372 @@
+/* =====================================================
+   animations.css — Animaciones sutiles de Songless
+   Se carga DESPUÉS de style.css. Solo usa transform y opacity
+   (baratas para el navegador) y respeta "reducir movimiento".
+
+   Regla importante: las entradas usan  animation-fill-mode: backwards
+   (no "forwards"/"both"), así al terminar la animación el elemento
+   vuelve a su estilo normal y los :hover siguen funcionando.
+===================================================== */
+
+:root {
+    --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+
+/* =====================================
+   FONDO: cuadrícula tenue + brillos verdes
+===================================== */
+
+body::before,
+body::after {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    pointer-events: none;
+}
+
+/* Cuadrícula que se desplaza muy despacio, difuminada hacia los bordes */
+body::before {
+    inset: -48px;
+
+    background-image:
+        linear-gradient(rgba(30, 215, 96, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 215, 96, 0.055) 1px, transparent 1px);
+    background-size: 48px 48px;
+
+    -webkit-mask-image: radial-gradient(ellipse at 50% 25%, #000 15%, transparent 72%);
+    mask-image: radial-gradient(ellipse at 50% 25%, #000 15%, transparent 72%);
+
+    animation: grid-drift 24s linear infinite;
+}
+
+@keyframes grid-drift {
+    to { transform: translate(48px, 48px); }
+}
+
+/* Dos luces verdes que flotan despacio */
+body::after {
+    inset: -15%;
+
+    background:
+        radial-gradient(520px circle at 18% 12%, rgba(30, 215, 96, 0.10), transparent 70%),
+        radial-gradient(460px circle at 85% 80%, rgba(30, 215, 96, 0.07), transparent 70%);
+
+    animation: glow-float 22s ease-in-out infinite alternate;
+}
+
+@keyframes glow-float {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(3%, 4%) scale(1.08); }
+}
+
+
+/* =====================================
+   CAMBIO DE PANTALLA
+   (al quitar .hidden el elemento reaparece y la animación se repite)
+===================================== */
+
+.screen {
+    animation: screen-in 0.5s var(--ease-out) backwards;
+}
+
+@keyframes screen-in {
+    from { opacity: 0; transform: translateY(14px); }
+}
+
+
+/* =====================================
+   INICIO: entrada escalonada
+===================================== */
+
+.header {
+    animation: fade-down 0.6s var(--ease-out) backwards;
+}
+
+@keyframes fade-down {
+    from { opacity: 0; transform: translateY(-10px); }
+}
+
+.hero .eyebrow,
+.hero h1,
+.hero-description,
+.mode-card {
+    animation: rise 0.7s var(--ease-out) backwards;
+}
+
+.hero .eyebrow     { animation-delay: 0.10s; }
+.hero h1           { animation-delay: 0.20s; }
+.hero-description  { animation-delay: 0.32s; }
+.mode-card:nth-child(1) { animation-delay: 0.45s; }
+.mode-card:nth-child(2) { animation-delay: 0.57s; }
+
+@keyframes rise {
+    from { opacity: 0; transform: translateY(22px); }
+}
+
+/* Punto verde que "late" junto al lema */
+.hero .eyebrow::before {
+    content: "";
+
+    display: inline-block;
+
+    width: 7px;
+    height: 7px;
+
+    margin-right: 10px;
+
+    border-radius: 50%;
+
+    background: var(--accent);
+
+    vertical-align: 1px;
+
+    animation: dot-pulse 2.4s ease-out infinite;
+}
+
+@keyframes dot-pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(30, 215, 96, 0.55); }
+    70%  { box-shadow: 0 0 0 9px rgba(30, 215, 96, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(30, 215, 96, 0); }
+}
+
+
+/* =====================================
+   TARJETAS DE MODO: brillo verde al pasar el ratón
+===================================== */
+
+.mode-card {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.mode-card::before {
+    content: "";
+
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+
+    background:
+        radial-gradient(340px circle at 100% 0%, rgba(30, 215, 96, 0.13), transparent 65%);
+
+    opacity: 0;
+
+    transition: opacity 0.3s ease;
+}
+
+.mode-card:hover,
+.mode-card:focus-visible {
+    border-color: rgba(30, 215, 96, 0.45);
+
+    box-shadow: 0 14px 40px -16px rgba(30, 215, 96, 0.35);
+
+    outline: none;
+}
+
+.mode-card:hover::before,
+.mode-card:focus-visible::before {
+    opacity: 1;
+}
+
+.mode-card:hover .mode-number,
+.mode-card:focus-visible .mode-number {
+    color: var(--accent);
+}
+
+.mode-number {
+    transition: color 0.3s ease;
+}
+
+
+/* =====================================
+   JUEGO
+===================================== */
+
+/* Botón de play: anillo que respira */
+.play-button {
+    position: relative;
+}
+
+.play-button::before {
+    content: "";
+
+    position: absolute;
+    inset: 0;
+
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+
+    opacity: 0;
+
+    pointer-events: none;
+
+    animation: play-ring 2.8s ease-out infinite;
+}
+
+@keyframes play-ring {
+    0%   { opacity: 0.45; transform: scale(1); }
+    80%, 100% { opacity: 0; transform: scale(1.42); }
+}
+
+/* Intento activo: late suavemente */
+.attempt-dot.active {
+    animation: attempt-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes attempt-pulse {
+    50% { opacity: 0.55; }
+}
+
+/* Mensaje de resultado bajo el buscador */
+.result:not(:empty) {
+    animation: fade-up 0.35s var(--ease-out) backwards;
+}
+
+@keyframes fade-up {
+    from { opacity: 0; transform: translateY(6px); }
+}
+
+
+/* =====================================
+   BUSCADOR: la lista se despliega y las filas entran en cascada
+===================================== */
+
+.search-results {
+    transform-origin: top center;
+
+    animation: dropdown 0.22s var(--ease-out) backwards;
+}
+
+@keyframes dropdown {
+    from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+}
+
+.search-result {
+    animation: fade-up 0.3s var(--ease-out) backwards;
+}
+
+.search-result:nth-child(2) { animation-delay: 0.03s; }
+.search-result:nth-child(3) { animation-delay: 0.06s; }
+.search-result:nth-child(4) { animation-delay: 0.09s; }
+.search-result:nth-child(5) { animation-delay: 0.12s; }
+.search-result:nth-child(6) { animation-delay: 0.15s; }
+.search-result:nth-child(7) { animation-delay: 0.18s; }
+.search-result:nth-child(8) { animation-delay: 0.21s; }
+
+.search-result {
+    transition: background 0.15s ease, padding-left 0.15s ease;
+}
+
+.search-result:hover {
+    padding-left: 18px;
+}
+
+
+/* =====================================
+   CABECERA: punto de Spotify con pulso
+===================================== */
+
+.spotify-dot {
+    animation: spotify-pulse 2.6s ease-out infinite;
+}
+
+@keyframes spotify-pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(30, 215, 96, 0.5); }
+    70%  { box-shadow: 0 0 0 7px rgba(30, 215, 96, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(30, 215, 96, 0); }
+}
+
+.brand {
+    transition: letter-spacing 0.3s var(--ease-out), color 0.3s ease;
+}
+
+.brand:hover {
+    color: var(--accent);
+
+    letter-spacing: 0.24em;
+}
+
+
+/* =====================================
+   MODAL DE RESULTADO: fondo y contenido en cascada
+===================================== */
+
+.result-modal {
+    animation: backdrop-in 0.25s ease backwards;
+}
+
+@keyframes backdrop-in {
+    from { opacity: 0; }
+}
+
+.result-modal-card h2 {
+    animation: title-pop 0.5s var(--ease-out) 0.1s backwards;
+}
+
+@keyframes title-pop {
+    from { opacity: 0; transform: scale(0.92); }
+}
+
+.result-song,
+.result-player,
+.next-round-button,
+.result-links,
+.result-difficulties {
+    animation: rise 0.55s var(--ease-out) backwards;
+}
+
+.result-song          { animation-delay: 0.15s; }
+.result-player        { animation-delay: 0.22s; }
+.next-round-button    { animation-delay: 0.29s; }
+.result-links         { animation-delay: 0.36s; }
+.result-difficulties  { animation-delay: 0.43s; }
+
+.next-round-button {
+    transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.next-round-button:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 12px 30px -10px rgba(30, 215, 96, 0.5);
+}
+
+/* Disco del resultado: se ve un poco más vivo */
+.result-song-image {
+    transition: transform 0.3s var(--ease-out);
+}
+
+.result-song:hover .result-song-image {
+    transform: scale(1.05) rotate(-2deg);
+}
+
+
+/* =====================================
+   ADMIN
+===================================== */
+
+.admin-modal {
+    animation: backdrop-in 0.25s ease backwards;
+}
+
+.admin-panel {
+    animation: rise 0.4s var(--ease-out) backwards;
+}
+
+
+/* =====================================
+   REDUCIR MOVIMIENTO
+===================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+}
